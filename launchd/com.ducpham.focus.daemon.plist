@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Reference template only. `focus install` generates the real plist at
+  /Library/LaunchDaemons/com.ducpham.focus.daemon.plist with the absolute
+  path to the installed `focus` executable filled in. Edit the schedule in
+  the config file (focus config --path), not here.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.ducpham.focus.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/focus</string>
+        <string>tick</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>60</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/usr/local/var/focus/daemon.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/usr/local/var/focus/daemon.err.log</string>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>
