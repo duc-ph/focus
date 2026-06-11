@@ -59,6 +59,23 @@ def test_temporary_off_reverts_after_expiry(tmp_path):
     assert st.mode is None  # override pruned
 
 
+def test_blocklist_drift_reapplies_while_blocked(tmp_path):
+    # Already blocked, still work time, but the config gained a new site.
+    hosts = hosts_for(tmp_path)
+    now = datetime(2026, 6, 11, 12, 0)
+    reconcile(now=now, config=make_config(), state=State(), hosts=hosts, flush=False)
+    assert hosts.is_blocked() and hosts.matches()
+
+    grown = Config(schedule=Schedule(days=list(range(7))),
+                   blocklist=["example.com", "facebook.com"])
+    hosts.blocklist = grown.blocklist
+    assert not hosts.matches()  # /etc/hosts now stale vs config
+    result = reconcile(now=now, config=grown, state=State(), hosts=hosts, flush=False)
+    assert result.changed
+    assert hosts.matches()
+    assert "127.0.0.1\tfacebook.com" in (tmp_path / "hosts").read_text()
+
+
 def test_reconcile_no_change_is_noop(tmp_path):
     cfg = make_config()
     hosts = hosts_for(tmp_path)

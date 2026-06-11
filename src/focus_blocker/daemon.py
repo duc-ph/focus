@@ -65,7 +65,13 @@ def reconcile(
     state_changed = state.prune(now)
     desired, reason = decide(config, state, now)
     was_blocked = hosts.is_blocked()
-    changed = desired != was_blocked
+
+    # Re-apply not only when the blocked/unblocked state flips, but also when
+    # the blocklist drifted from the live config (e.g. sites added/removed).
+    if desired:
+        changed = not was_blocked or not hosts.matches()
+    else:
+        changed = was_blocked
 
     if apply and changed:
         if desired:

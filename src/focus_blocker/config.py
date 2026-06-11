@@ -12,6 +12,8 @@ from .fsutil import atomic_write
 from .paths import config_file
 
 DEFAULT_BLOCKLIST: List[str] = [
+    "facebook.com", "www.facebook.com",
+    "messenger.com", "www.messenger.com",
     "twitter.com", "www.twitter.com",
     "x.com", "www.x.com",
     "instagram.com", "www.instagram.com",

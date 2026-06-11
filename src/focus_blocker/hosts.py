@@ -76,6 +76,25 @@ class HostsManager:
     def is_blocked(self) -> bool:
         return BLOCK_START in self._read()
 
+    def _current_block(self, content: str) -> str | None:
+        """Return the existing focus block (markers included), or None."""
+        start = content.find(BLOCK_START)
+        if start == -1:
+            return None
+        end = content.find(BLOCK_END, start)
+        if end == -1:
+            return None
+        return content[start:end + len(BLOCK_END)]
+
+    def matches(self) -> bool:
+        """True if a block exists *and* lists exactly the current sites.
+
+        Lets the daemon notice blocklist edits and re-apply them even while
+        already blocked, instead of waiting for the next schedule transition.
+        """
+        current = self._current_block(self._read())
+        return current is not None and current == self._render_block()
+
     def block(self) -> None:
         base = self._strip_block(self._read())
         if base and not base.endswith("\n"):
