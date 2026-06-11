@@ -5,6 +5,9 @@ trigger the blocker from Spotlight:
 
 - **Focus On** → runs `focus on`
 - **Focus Off** → runs `focus off` (opens Terminal for the reflection challenge)
+- **Focus Break** → asks "how long?" then runs `focus off --for <duration>` — a
+  *temporary* unblock that auto-reverts to the schedule when it expires
+  (requires the launchd daemon to be installed so the revert is enforced)
 
 ```bash
 ./apps/build_apps.sh            # installs into ~/Applications
