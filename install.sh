@@ -30,5 +30,6 @@ echo "==> Installing the launchd daemon (requires sudo)..."
 sudo "${FOCUS_BIN}" install
 
 echo
-echo "Done. Try:  focus status"
-echo "Edit the schedule:  sudo \$EDITOR \$(focus config --path)"
+echo "Done. Now build and launch the Focus menu-bar app:"
+echo "  packaging/menubar/build.sh --login"
+echo "Turn blocking on/off and edit the schedule from the menu-bar app."

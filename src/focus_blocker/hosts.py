@@ -68,8 +68,14 @@ class HostsManager:
     def _render_block(self) -> str:
         lines = [BLOCK_START, "# Managed by focus — do not edit by hand."]
         for site in self.blocklist:
+            # Defense in depth: config validation already rejects hostnames
+            # with whitespace, but never emit a token that could inject extra
+            # /etc/hosts lines/aliases if a bad entry reaches here.
+            token = str(site).split()[0] if str(site).split() else ""
+            if not token:
+                continue
             for sink in SINKHOLES:
-                lines.append(f"{sink}\t{site}")
+                lines.append(f"{sink}\t{token}")
         lines.append(BLOCK_END)
         return "\n".join(lines)
 

@@ -45,15 +45,18 @@ class State:
             return cls()
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
+            override = data.get("override") or {}
+            mode = override.get("mode")
+            return cls(
+                mode=mode if mode in VALID_MODES else None,
+                expires_at=_parse(override.get("expires_at")),
+                last_applied=data.get("last_applied"),
+                updated_at=_parse(data.get("updated_at")),
+            )
+        except (json.JSONDecodeError, OSError, ValueError, TypeError, AttributeError):
+            # Corrupt/hand-edited state must never crash a root reconcile tick;
+            # fall back to "no override" and let the schedule take over.
             return cls()
-        override = data.get("override") or {}
-        return cls(
-            mode=override.get("mode"),
-            expires_at=_parse(override.get("expires_at")),
-            last_applied=data.get("last_applied"),
-            updated_at=_parse(data.get("updated_at")),
-        )
 
     def to_dict(self) -> dict:
         return {

@@ -37,7 +37,11 @@ class ReconcileResult:
 
 
 def decide(config: Config, state: State, now: datetime) -> tuple[bool, str]:
-    """Return (desired_blocked, reason) without touching the filesystem."""
+    """Return (schedule_list_blocked, reason) without touching the filesystem.
+
+    This is the decision for the *schedule* blocklist. The always-block list is
+    handled separately in :func:`active_hosts`; see there for the full picture.
+    """
     mode = state.effective_mode(now)
     if mode == OFF:
         return False, "override:off"
@@ -46,6 +50,25 @@ def decide(config: Config, state: State, now: datetime) -> tuple[bool, str]:
     if is_work_time(config.schedule, now):
         return True, "schedule"
     return False, "schedule-idle"
+
+
+def active_hosts(config: Config, state: State, now: datetime) -> tuple[list[str], str]:
+    """Return (hostnames_to_block, reason) — the full set that should be in the
+    hosts file right now.
+
+    - ``focus off`` break (override:off): block nothing — a break opens
+      everything, including the always-block list.
+    - ``focus on`` / within the schedule window: block always + schedule lists.
+    - schedule-idle (outside work hours, no override): block the always-block
+      list only; the schedule list is open.
+    """
+    scheduled, reason = decide(config, state, now)
+    if reason == "override:off":
+        return [], reason
+    if scheduled:
+        merged = list(config.always_blocklist) + list(config.blocklist)
+        return list(dict.fromkeys(merged)), reason
+    return list(dict.fromkeys(config.always_blocklist)), reason
 
 
 def reconcile(
@@ -60,10 +83,16 @@ def reconcile(
     now = now or datetime.now()
     config = config or Config.load()
     state = state if state is not None else State.load()
-    hosts = hosts or HostsManager(config.blocklist)
 
     state_changed = state.prune(now)
-    desired, reason = decide(config, state, now)
+    active, reason = active_hosts(config, state, now)
+    # The active set is the source of truth for what the hosts file should list;
+    # point the manager at it (a caller-supplied manager keeps its path).
+    if hosts is None:
+        hosts = HostsManager(active)
+    else:
+        hosts.blocklist = list(dict.fromkeys(active))
+    desired = bool(active)
     was_blocked = hosts.is_blocked()
 
     # Re-apply not only when the blocked/unblocked state flips, but also when
