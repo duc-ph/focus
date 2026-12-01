@@ -3,7 +3,85 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [2.0.0] — 2026-11-23
+
+Focus is now a single self-contained Mac app, shipped as a `.dmg`. No Python,
+no Homebrew, no Terminal.
+
+### Changed
+- **Rewritten in Swift.** The engine is a Swift library (`FocusCore`) with a
+  small root helper (`focus-helper`); the menu-bar app uses the library
+  directly instead of running a `focus` command. Settings and state files keep
+  the same format, so an existing install carries over.
+- **Install is a button.** On first run the app shows a setup window; clicking
+  Install (and entering the Mac password) copies the helper to
+  `/Library/focus/bin` and replaces the old Python daemon. A newer app offers
+  **Update…** the same way.
+- **Blocking from the first minute.** A new install blocks the feeds around the
+  clock, and Messenger, YouTube, WhatsApp and Telegram during work hours.
+- **One name per site.** Settings lists `messenger.com` once; Focus blocks the
+  `www.` address with it, plus known extra addresses of popular sites (such as
+  `m.facebook.com`, `old.reddit.com`, `web.whatsapp.com`). A pasted web address
+  is reduced to its site name. Older lists with both forms show as one line.
+- **Nothing happens before Install.** Until setup is done there is no menu-bar
+  icon and no login item; closing the setup window quits Focus.
+- **A menu that fits the moment.** It lists only actions that would change
+  something: Take a Break and Turn Off Blocking… while blocking, End Break Now
+  during a break (with the time left next to the lock), Turn Blocking Back On
+  when off. "Follow Schedule" and "Refresh" are gone.
+- **Save in Settings** is enabled only once something has changed, and the
+  window has a tidier layout.
+- **The reflection step is always on.** The switch that turned it off is gone
+  from Settings, and a saved "off" from an earlier version is ignored.
+- **Replacing the app without quitting it first** now works: opening the new
+  copy closes the old one that was still in memory and takes over.
+- **Starts at login by itself.** The app keeps its own login item up to date.
+- **Quit asks first** and explains that blocking stays active. Opening Focus
+  while it is running now shows the Settings window.
+- **Uninstall…** in the menu removes everything after the full typing
+  challenge and the password prompt.
+- **Settings changes that block less** (removing a site, changing the hours or
+  days) now need the full challenge, not only the
+  reflection step.
+- **Follow Schedule** needs the full challenge when it would unblock sites
+  right now (a manual Turn On outside work hours).
+- The menu says **"Blocked (turned on manually)"** / **"Open (turned off
+  manually)"** instead of "(following schedule)" when you switched it by hand.
+- **Upgrading from the old Focus** is spelled out: the setup window says it is
+  an upgrade that keeps your settings, and opening the new app while the old
+  one is still running tells you to quit the old one first.
+- The unused **Break length** box is gone from Settings (breaks come from the
+  Take a Break… menu).
+- Uninstall cleans `/etc/hosts` *before* removing the daemon, so a failure can
+  no longer leave sites blocked with nothing installed.
+- Hardening: saved settings are tied to the password prompt by a SHA-256
+  digest, helper commands take turns through a lock file, the password prompt
+  runs with a minimal environment, and the app and helper are signed with the
+  hardened runtime.
+- `scripts/build-dmg.sh` builds a universal (Apple silicon + Intel), ad-hoc
+  signed `dist/Focus-<version>.dmg` and prints its SHA-256.
+
+### Fixed
+- A damaged block in `/etc/hosts` (start marker without an end marker) no
+  longer makes Focus delete the lines below it; only its own entries go.
+- Installing over a running daemon retries while the old one finishes
+  unloading instead of failing.
+
+### Removed
+- The Python engine, `pip` package, `install.sh` / `uninstall.sh`, the
+  Makefile and `app/build.sh`.
+
+## [1.1.0] — never released (last Python version)
+
+### Changed
+- **Repo cleanup.** The menu-bar app moved from `packaging/menubar/` to `app/`.
+  `./install.sh` now does the whole install (engine, root daemon, app) and
+  `./uninstall.sh` the whole removal. `app/build.sh` installs to
+  `/Applications` and always registers the login agent (the `--login` flag is
+  gone), so the icon comes back after a reboot.
+- Removed the unpublished Homebrew formula, the reference launchd template, and
+  engine commands nothing called (`daemon`, `version`, `config --get/--path/
+  --init`, `status --json`, `tick -v`).
 
 ### Removed
 - **The terminal-facing CLI surface.** The Focus menu-bar app is now the only
@@ -35,6 +113,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Settings page hardened:** the local `focus config` server validates the
   `Host` header (DNS-rebinding defense) and sends `Cache-Control: no-store`,
   `Referrer-Policy: no-referrer`, and `X-Content-Type-Options: nosniff`.
+- **No user-writable fallback to root, ever.** The CLI and the menu-bar app now
+  refuse to escalate any command other than `install` unless the vendored root
+  daemon already exists — previously both would fall back to running the
+  resolved/current `focus` (even a root-owned console-script that imports its
+  package from a user-writable location) as root, which could re-open the
+  privilege escalation. If the daemon isn't installed they tell you to run
+  `sudo focus install` first.
+- **State moved to `/Library/focus`** (was `/usr/local/focus`). `/Library` is
+  root-owned on every supported macOS; `/usr/local` is handed to the installing
+  user by Intel Homebrew, which made `sudo focus install` fail its own
+  privilege-boundary check on that whole population. Config/state directories
+  are also now created under a fixed `0o022` umask so intermediate dirs can't
+  inherit a group/other-writable mode.
+- **`config --import` refuses a symlinked source path as root**, so it can't be
+  aimed at a file outside the caller's reach for root to read.
+- **Absolute paths for root-run helpers.** `launchctl`, `dscacheutil` and
+  `killall` are now invoked by absolute path so `$PATH` never decides which
+  binary root runs.
+- **Distribution signing in `build.sh`.** Set `CODESIGN_IDENTITY` (Developer ID)
+  to sign with the hardened runtime and `NOTARIZE_PROFILE` to notarize + staple;
+  ad-hoc signing is now clearly local-dev-only and no longer implies the app is
+  safe to hand to other Macs.
 
 ### Added
 - **Purpose + acknowledgement gate before unblocking.** `focus off` (and the

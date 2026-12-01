@@ -1,26 +1,12 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.eggs/
-build/
+# Swift build output and the packaged disk image
+.build/
 dist/
-.venv/
-venv/
-env/
 
-# Tooling
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.coverage
-htmlcov/
+# Leftovers from the old Python engine
+build/
+*.egg-info/
 
 # OS / editor
 .DS_Store
 .idea/
 .vscode/
-
-# Local runtime artifacts (should never be committed)
-*.log
-state.json

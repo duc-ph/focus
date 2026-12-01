@@ -1,228 +1,130 @@
-# focus
+<p align="center">
+  <img src="app/AppIcon.png" width="128" alt="Focus app icon">
+</p>
 
-A scheduled, friction-based social media blocker for macOS.
+<h1 align="center">Focus</h1>
 
-focus edits your system hosts file to sinkhole distracting sites, and a
-launchd daemon keeps reality in sync with what you want. You drive it entirely
-from a native menu-bar app:
-
-- **Scheduled** — sites are blocked during work hours automatically (default
-  **09:00–18:00**, weekdays only; fully configurable).
-- **Temporary off** — Take a Break opens things up for a set time and then
-  *auto-reverts to the schedule*. No "I'll turn it back on later" required.
-- **Friction on demand** — turning off makes you type out a reflection paragraph
-  (with paste/auto-type detection) before it unblocks.
-
-The menu-bar app is the only front-end; under it sits a headless engine and a
-reconciling root daemon with a config file and a test suite.
+<p align="center">
+  A website blocker for Mac that is easy to turn on and deliberately hard to turn off.
+</p>
 
 ---
 
-## How it works
+Focus blocks the sites that eat your time. When you want one back, it does not
+say no — it makes you slow down, type out why, and enter your password. Most
+impulses do not survive that.
 
-One function, `reconcile()`, is the source of truth. Every 60 seconds (and on
-every command) it computes whether sites *should* be blocked and makes the
-hosts file match:
+It lives in the menu bar as a small lock: **closed** means sites are blocked,
+**open** means they are not.
 
-```
-effective state =
-    manual override, if one is set and not expired   (focus on / focus off)
-    otherwise → the schedule                          (work hours?)
-```
+## What it does
 
-Because a root launchd daemon runs `reconcile()` on a timer, both the schedule
-and the expiry of a temporary override are enforced even if the app is closed.
+**Blocks from the first minute.** Right after setup, Focus is already blocking:
 
-```
- menu-bar app ─┐
-               ├─► state.json ─┐
-   config.json ┘               ├─► reconcile() ─► /etc/hosts ─► flush DNS
- launchd timer ────────────────┘
-```
+| | Blocked | Sites to start with |
+|---|---|---|
+| **Always blocked** | around the clock | Facebook, X / Twitter, Instagram, TikTok, Reddit, Threads, Snapchat, Pinterest, Discord, VnExpress |
+| **Blocked on schedule** | during work hours (09:00–18:00, Monday to Friday) | Messenger, YouTube, WhatsApp, Telegram |
+
+Both lists, the hours and the days are yours to change in Settings.
+
+**Lets you take a real break.** Choose a break of 5 minutes to 2 hours. Every
+site opens, the time left counts down next to the lock, and blocking comes
+back by itself when the time is up.
+
+**Makes unblocking slow on purpose.** Before anything opens up, you have to:
+
+1. type a short reflection paragraph, exactly as shown,
+2. write what you are about to do (at least 20 characters),
+3. type a confirmation line that is different every time,
+4. enter your Mac password.
+
+Typos are simply not accepted and pasting does not work. There is no shortcut,
+and that is the point.
+
+**Blocking more is always quick.** Adding a site or blocking early takes only
+your password.
+
+**Keeps going without the app.** Blocking continues when Focus is quit, after
+a restart, and after a macOS update.
 
 ## Install
 
-Requires macOS and Python 3.9+.
+You need a Mac with macOS 13 or newer. Nothing else.
 
-### Homebrew
+1. **Open** `Focus-<version>.dmg` and **drag Focus onto the Applications folder**.
+2. **Open Focus** from Applications. The first time, macOS says it cannot
+   verify the app. That is expected. Click **Done**, then:
+   - open **System Settings → Privacy & Security**,
+   - scroll down to "Focus was blocked…" and click **Open Anyway**,
+   - confirm with your password or Touch ID.
 
-```bash
-brew install duc-ph/focus/focus
-sudo focus install    # install the schedule daemon (edits /etc/hosts, hence sudo)
-```
+   You only do this once.
+3. **Click Install** in the window that appears and enter your Mac password.
+   Focus never sees the password; macOS asks for it in its own dialog.
 
-(See `packaging/homebrew/README.md` for how the tap is published.)
+The lock appears in the menu bar, sites are blocked, and Focus starts by
+itself every time you log in.
 
-### From source
+Nothing happens until you click Install. **Not Now** just closes Focus; open
+it again whenever you are ready.
 
-```bash
-git clone git@github.com:duc-ph/focus.git
-cd focus
-./install.sh          # installs the engine + the launchd daemon
-```
+## The menu
 
-Or step by step:
+Click the lock. The menu shows what is going on and only the choices that make
+sense at that moment.
 
-```bash
-python3 -m pip install .
-sudo focus install    # writes /Library/LaunchDaemons/com.ducpham.focus.daemon.plist
-```
+| When | You can |
+|---|---|
+| Sites are blocked | **Take a Break** for a set time, or **Turn Off Blocking…** until you turn it back on |
+| It is outside work hours | also **Block Scheduled Sites Now**, to block the work-hours sites early |
+| You are on a break | **End Break Now** |
+| Blocking is turned off | **Turn Blocking Back On** |
+| You blocked the scheduled sites early | **Go Back to the Schedule** |
 
-`focus install` needs `sudo` because the daemon edits `/etc/hosts`.
+**Settings…**, **Uninstall…** and **Quit Focus** are always there.
 
-### Menu bar app
+## Settings
 
-The Focus menu-bar app is the only front-end: it shows live state (a lock icon:
-filled = blocked, open = unblocked) and gives you On / Take a Break / Turn Off /
-Follow Schedule / Settings from a dropdown. It drives the root daemon and never
-opens a Terminal or a browser.
+- **Work hours and days** — when the scheduled sites are blocked.
+- **Blocked on schedule** — sites blocked only during work hours.
+- **Always blocked** — sites blocked at any hour. A break still opens them.
 
-```bash
-packaging/menubar/build.sh            # build + install to ~/Applications, launch it
-packaging/menubar/build.sh --login    # …and start it automatically at login
-```
+Write one site per line, like `messenger.com`. You can paste a full web
+address and Focus trims it. The `www.` address is blocked along with it, and so
+are the usual extra addresses of popular sites, such as the mobile versions of
+Facebook, Reddit and YouTube. An unusual address of another site, say
+`news.example.com`, needs its own line.
 
-Requires the Xcode command-line tools (`xcode-select --install`) to compile.
-The app is **ad-hoc signed**, so the first time you launch a copy that was
-*downloaded* (rather than built locally), macOS Gatekeeper will block it —
-right-click the app → **Open** → **Open** once, and it launches normally after.
+A change that blocks less — removing a site, moving it off the always list,
+changing the hours or days — counts as unblocking and needs the full challenge.
 
-Every action — On, Take a Break, Turn Off, Settings — runs entirely in the app
-and applies through the standard macOS admin-password prompt. The unblock
-friction (below) runs natively in a window; there is no Terminal step.
+## Good to know
 
-## Usage
+**Quitting does not unblock.** Quit Focus only removes the lock from the menu
+bar. To get it back, open Focus from Applications.
 
-Everything is done from the menu-bar app:
+**Updating.** Quit Focus, drag the new version into Applications to replace the
+old one, open it, and click **Update…**. Your settings are kept.
 
-- **Turn On (block now)** — block immediately, overriding the schedule.
-- **Take a Break** — temporarily unblock for 15m / 30m / 1h / 2h, then re-block.
-- **Turn Off** — unblock (until you turn it back on or the schedule re-blocks).
-- **Follow Schedule** — clear any override and just follow the schedule.
-- **Settings** — edit hours, days, break length, and the two blocklists.
+**Uninstalling.** Choose **Uninstall…** from the menu. After the challenge and
+your password, every site is unblocked and Focus removes everything it
+installed. Then drag Focus to the Trash. Dragging it to the Trash *without*
+uninstalling first leaves the sites blocked.
 
-Turning off or taking a break runs the unblock gate first (see below); turning
-on needs no friction.
+**A browser may remember a site for a moment.** If a page still loads right
+after blocking starts, close the tab or restart the browser.
 
-### The unblock gate
+## Under the hood
 
-Before any unblock, the app makes you, in order:
+Focus blocks sites by editing a system file on your Mac that tells it where
+websites live. A small background helper checks once a minute that the file
+matches your settings, the clock and any break in progress. Nothing leaves
+your Mac: no account, no tracking, no network connection.
 
-1. **Reflection** — type a randomly chosen paragraph exactly (unless reflection
-   is disabled in Settings).
-2. **State a purpose** — at least 20 characters describing what you'll actually
-   do. Stops "unblock for one thing, get hooked, forget why".
-3. **Confirm** — type a short line, *shown to you and different every time*,
-   confirming your purpose is worth revisiting social media. It changes each
-   unblock so you can't do it from muscle memory.
-
-The typed steps accept only the correct next character, so a typo just doesn't
-register — no hunting back through the text to fix it. Pasting is disabled, and
-there is no bypass. Changing settings in the app also requires the reflection
-step.
-
-## Configuration
-
-Edit settings in the menu-bar app's **Settings** window: the default break
-time, the blocking schedule (hours and days), the reflection toggle, and the two
-blocklists. Saving applies through the macOS admin-password prompt.
-
-Config lives at `/usr/local/focus/etc/config.json` (root-owned):
-
-```json
-{
-  "blocklist": ["x.com", "www.x.com", "reddit.com", "..."],
-  "always_blocklist": ["facebook.com", "www.facebook.com"],
-  "schedule": {
-    "work_start": "09:00",
-    "work_end": "18:00",
-    "days": [0, 1, 2, 3, 4]
-  },
-  "break": {
-    "default_duration": "30m"
-  },
-  "reflection": {
-    "enabled": true,
-    "min_char_interval_ms": 25,
-    "rapid_threshold": 3,
-    "max_chunk_bytes": 4
-  }
-}
-```
-
-- **blocklist** — blocked during the schedule window (and by `focus on`); a
-  `focus off` break opens these.
-- **always_blocklist** — blocked around the clock, ignoring the schedule. A
-  `focus off` break still opens these (a break opens everything). Use it for
-  sites you never want during work *or* off hours. Empty by default.
-- **schedule.days** uses `0 = Monday … 6 = Sunday`. Weekdays only is the
-  default; add `5, 6` to also block on weekends. Overnight windows
-  (e.g. `22:00`–`06:00`) are supported.
-- **break.default_duration** is the duration offered by default when you Take a
-  Break in the menu-bar app.
-- **reflection.enabled = false** turns off the typing challenge.
-
-Changes are picked up on the next daemon tick (≤ 60s).
-
-## Engine commands
-
-The `focus` command is the headless engine the menu-bar app and the launchd
-daemon invoke; it is not a terminal tool. It is documented here for reference —
-day-to-day use is entirely through the app.
-
-| Command | What it does |
-| --- | --- |
-| `focus install [--interval N]` | Install/refresh the launchd daemon (setup) |
-| `focus uninstall [--purge]` | Remove the daemon and unblock; `--purge` deletes config/state/logs too |
-| `focus status` | Emit current state/override/schedule as JSON (used by the app) |
-| `focus on [--for DUR]` | Force-block now, optionally for a duration |
-| `focus off --assume-reflected [--for DUR]` | Apply an unblock (the app calls this after its native reflection gate) |
-| `focus auto` | Clear the override; follow the schedule |
-| `focus config [--show\|--get KEY\|--import FILE\|--path\|--init]` | Inspect / import config (the app uses `--show` and `--import`) |
-| `focus reflection` | Print a random reflection paragraph (used by the app) |
-| `focus tick` | One reconcile pass (used by launchd) |
-| `focus daemon [--interval N]` | Run the reconcile loop in the foreground |
-
-## Files
-
-| Path | Purpose |
-| --- | --- |
-| `/usr/local/focus/etc/config.json` | Blocklist, schedule, reflection settings |
-| `/usr/local/focus/var/state.json` | Active override + expiry |
-| `/usr/local/focus/var/*.log` | Daemon logs |
-| `/Library/LaunchDaemons/com.ducpham.focus.daemon.plist` | The schedule daemon |
-| `/etc/hosts` | Where the block is applied (between focus markers) |
-
-## Development
-
-```bash
-make dev      # venv + editable install with dev deps
-make test     # pytest
-make lint     # ruff
-```
-
-Tests run entirely against temp files — no root, no touching `/etc/hosts`.
-
-## Uninstall
-
-```bash
-sudo focus uninstall --purge   # daemon, /etc/hosts block, config/state/logs
-brew uninstall focus           # if installed via Homebrew
-# or, from a source install:
-./uninstall.sh                 # sudo focus uninstall && pip uninstall focus-blocker
-```
-
-(Also delete `~/Applications/Focus.app` and, if you installed the login agent,
-`~/Library/LaunchAgents/com.ducpham.focus.menubar.plist`.)
-
-Plain `focus uninstall` removes the daemon and strips the focus block from
-`/etc/hosts` but keeps your config; `--purge` leaves no trace.
-
-## Security
-
-focus runs a root daemon that edits `/etc/hosts`. See [SECURITY.md](SECURITY.md)
-for the threat model and hardening (input validation, no `sudo -E`, path
-ownership checks). Report issues via a private GitHub security advisory.
+[SECURITY.md](SECURITY.md) explains how the administrator rights are kept
+safe. To build Focus yourself, run `scripts/build-dmg.sh`;
+[CLAUDE.md](CLAUDE.md) describes the code.
 
 ## License
 
